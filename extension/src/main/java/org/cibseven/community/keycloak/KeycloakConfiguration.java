@@ -120,6 +120,16 @@ public class KeycloakConfiguration {
 
 	/** Time after which a cached login entry is evicted. default: 15 minutes */
 	private int loginCacheExpirationTimeoutMin = 15;
+
+	/**
+	 * Determines if Keycloak Organizations are used as CIB seven Tenants,
+	 * i.e. tenant queries and user queries filtered by tenant ID.
+	 * Needs at least Keycloak 26 and the following role for the service account:
+	 * view-organizations (Keycloak 26.7 or later) or manage-realm (Keycloak 26.0 to 26.6).
+	 * If disabled, tenant queries and user queries filtered by tenant ID return an empty result.
+	 * Default: false
+	 */
+	private boolean organizationsEnabled = false;
 	
 	//-------------------------------------------------------------------------
 	// Getters / Setters
@@ -469,6 +479,14 @@ public class KeycloakConfiguration {
 	 */
 	public void setLoginCacheExpirationTimeoutMin(int loginCacheExpirationTimeoutMin) {
 		this.loginCacheExpirationTimeoutMin = loginCacheExpirationTimeoutMin;
+	}
+
+	public boolean isOrganizationsEnabled() {
+		return organizationsEnabled;
+	}
+
+	public void setOrganizationsEnabled(boolean organizationsEnabled) {
+		this.organizationsEnabled = organizationsEnabled;
 	}
 
 	//-------------------------------------------------------------------------
