@@ -37,7 +37,7 @@ Known limitations:
 *   A strategy to distinguish SYSTEM and WORKFLOW groups is missing. Currently only the administrator group is mapped to type SYSTEM.
 *   Some query filters are applied on the client side - the Keycloak REST API does not allow full criteria search in all required cases.
 *   Sort criteria for queries are implemented on the client side - the Keycloak REST API does not allow result ordering.
-*   Tenants are mapped to Keycloak organizations (requires Keycloak 26.7 or later). Tenant queries and user queries filtered by tenant (`memberOfTenant`) are supported; group queries filtered by tenant (`GroupQuery.memberOfTenant`) are not.
+*   Tenants are mapped to Keycloak organizations (requires Keycloak 26 or later). Tenant queries and user queries filtered by tenant (`memberOfTenant`) are supported; group queries filtered by tenant (`GroupQuery.memberOfTenant`) are not.
 
 ## Prerequisites in your Keycloak realm
 
@@ -51,14 +51,18 @@ Known limitations:
 4. In order to use refresh tokens set the "Use Refresh Tokens For Client Credentials Grant" option within the "OpenID Connect Compatibility Modes" section (available in newer Keycloak versions):
 
     ![IdentityServiceOptions](doc/identity-service_options.png "Identity Service Options")
-5. Add the roles `query-groups, query-users, view-users` to the service account client roles of your realm (choose `realm-management` or `master-realm`, depending on whether you are using a separate realm or master). For tenant support you will additionally need `view-organizations`, see step 8:
+5. Add the roles `query-groups, query-users, view-users` to the service account client roles of your realm (choose `realm-management` or `master-realm`, depending on whether you are using a separate realm or master). For tenant support you will additionally need `view-organizations` (Keycloak 26.7 or later) or `manage-realm` (Keycloak 26.0 to 26.6), see step 8:
     ![IdentityServiceRoles](doc/identity-service_roles.png "Identity Service Roles")
 6. Your client credentials can be found here:
     ![IdentityServiceCredentials](doc/identity-service_credentials.png "Identity Service Credentials")
 7. Once you're done with the basic setup you're now ready to manage your users and groups with Keycloak. Please keep in mind, that in order to make the Keycloak Identity Provider work, you will need at least one dedicated CIB seven admin group or CIB seven user in your realm. Whether you create this group/user manually or import it using the LDAP user federation or any other Identity Provider is up to you.
     ![KeycloakGroups](doc/keycloak-groups.png "Keycloak Realm Groups")
 8. Optional - multi-tenancy: to use tenants, enable "Organizations" in your realm settings and create one organization per tenant. The CIB seven tenant ID is the Keycloak organization ID, the tenant name is the organization name. Users become members of a tenant by being added as members of the organization.
-   Tenant support requires Keycloak 26.7 or later. Set `organizationsEnabled: true` in the plugin configuration and add the role `view-organizations` to the service account client roles (see step 5). This lets the plugin look up the tenants of a user, list all tenants, look up a single tenant by ID and look up the users of a tenant. See the [configuration options](#usage-with-cib-seven-spring-boot) for details.
+   Tenant support requires Keycloak 26 or later. Set `organizationsEnabled: true` in the plugin configuration and add one of the following roles to the service account client roles (see step 5):
+   *   Keycloak 26.7 or later: `view-organizations`. This role grants read access to organizations only and is the recommended setup.
+   *   Keycloak 26.0 to 26.6: `manage-realm`. The role `view-organizations` does not exist in these versions. Please note that `manage-realm` grants extensive permissions on the realm.
+
+   This lets the plugin look up the tenants of a user, list all tenants, look up a single tenant by ID and look up the users of a tenant. See the [configuration options](#usage-with-cib-seven-spring-boot) for details.
 
 ## Usage with CIB seven Spring Boot
 
@@ -139,7 +143,7 @@ A list of configuration options can be found below:
 | `proxyUri`                        | Optional URI of a proxy to use. Default: `null`, example: `http://proxy:81`.<br />*Since 2.0.0*                                                                                                                                                                                                                                                                                                                                         |
 | `proxyUser`                       | Optional username for proxy authentication. Default: `null`.<br />*Since 2.0.0*                                                                                                                                                                                                                                                                                                                                                         |
 | `proxyPassword`                   | Optional password for proxy authentication. Default: `null`.<br />*Since 2.0.0*                                                                                                                                                                                                                                                                                                                                                         |
-| `organizationsEnabled`            | Whether Keycloak organizations are mapped to CIB seven tenants, i.e. tenant queries (including looking up a single tenant by ID) and user queries filtered by tenant ID (`memberOfTenant`). Default: `false`.<br />Requires Keycloak 26.7 or later and the `view-organizations` role for the service account. If disabled, tenant queries and `memberOfTenant` user queries return an empty result.<br />*Since 2.3.0* |
+| `organizationsEnabled`            | Whether Keycloak organizations are mapped to CIB seven tenants, i.e. tenant queries (including looking up a single tenant by ID) and user queries filtered by tenant ID (`memberOfTenant`). Default: `false`.<br />Requires Keycloak 26 or later and the `view-organizations` role (Keycloak 26.7 or later) or the `manage-realm` role (Keycloak 26.0 to 26.6) for the service account. If disabled, tenant queries and `memberOfTenant` user queries return an empty result.<br />*Since 2.3.0* |
 <!--
 | `charset` | Charset to use for REST communication with Keycloak Server. Default: `UTF-8`.<br />*Since 1.1.0* |
 -->
@@ -408,8 +412,8 @@ services:
       KEYCLOAK_ADMIN_PASSWORD: keycloak1!
       KC_HTTP_RELATIVE_PATH: /auth
     ports:
-      - "9001:8443"
-      - "9000:8080"
+      - "8443:8443"
+      - "8080:8080"
     command:
       - start-dev
 ```
@@ -422,7 +426,7 @@ Running unit tests from Maven requires configuring the details of a running Keyc
 
 | *Environment Variable*                      | *Description*                                                                                                        |
 |---------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
-| `KEYCLOAK_URL`                              | Keycloak server URL.<br />E.g. `http://localhost:9000/auth` for the setup above                                      |
+| `KEYCLOAK_URL`                              | Keycloak server URL.<br />Default value: `http://localhost:8080/auth`                                                |
 | `KEYCLOAK_ADMIN_USER`                       | The admin user of the Keycloak server.<br />Default value: `keycloak`                                                |
 | `KEYCLOAK_ADMIN_PASSWORD`                   | The admin password of the Keycloak server.<br />Default value: `keycloak1!`                                          |
 | `KEYCLOAK_ENFORCE_SUBGROUPS_IN_GROUP_QUERY` | Wether to enforce subgroup results in group queries when testing with Keycloak >= `23.0.0`<br />Default value: `true`|

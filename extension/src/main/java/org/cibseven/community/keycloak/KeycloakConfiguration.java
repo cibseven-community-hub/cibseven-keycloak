@@ -103,7 +103,7 @@ public class KeycloakConfiguration {
 	private int maxCacheSize = 500;
 
 	/** Time after which a cached entry is evicted. default: 15 minutes */
-	private int cacheExpirationTimeoutMin = 2;
+	private int cacheExpirationTimeoutMin = 15;
 	
 	/** 
 	 * Determines if login password checks to Keycloak are cached. default: false.
@@ -124,7 +124,8 @@ public class KeycloakConfiguration {
 	/**
 	 * Determines if Keycloak Organizations are used as CIB seven Tenants,
 	 * i.e. tenant queries and user queries filtered by tenant ID.
-	 * Needs at least Keycloak 26.7 and the view-organizations role for the service account.
+	 * Needs at least Keycloak 26 and the following role for the service account:
+	 * view-organizations (Keycloak 26.7 or later) or manage-realm (Keycloak 26.0 to 26.6).
 	 * If disabled, tenant queries and user queries filtered by tenant ID return an empty result.
 	 * Default: false
 	 */
